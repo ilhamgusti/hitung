@@ -1,8 +1,8 @@
 # Desain Hitung
 
-Status: disetujui 23 Desember 2026, termasuk perubahan setelah tahap 0 · perubahan bertanda **[usulan 0.1]** menunggu persetujuan
+Status: disetujui 23 Desember 2026, termasuk perubahan setelah tahap 0 dan riset rilis 0.1
 
-Tanda **[usulan 0.1]** berarti perubahan dari [riset rilis 0.1](../reports/2026-12-23-riset-0.1.md) yang belum disetujui. Rencananya: [bagian 1](../plans/2026-12-23-hitung-0.1-bagian-1-rust.md) dan [bagian 2](../plans/2026-12-23-hitung-0.1-bagian-2-npm.md).
+Dasar perubahan terakhir: [riset rilis 0.1](../reports/2026-12-23-riset-0.1.md). Rencananya: [bagian 1](../plans/2026-12-23-hitung-0.1-bagian-1-rust.md) dan [bagian 2](../plans/2026-12-23-hitung-0.1-bagian-2-npm.md).
 
 ## 1. Tujuan
 
@@ -45,13 +45,13 @@ A dipilih karena tenaga masuk ke hal yang belum ada, bukan ke mesin hitung.
 
 Dibaca dari source v0.18.0, dan sebagian diuji di [tahap 0](../reports/2026-12-23-tahap-0.md).
 
-- Sisip dan hapus baris/kolom ada di mesin Rust, tapi tidak terlihat di API JS. **Akibat:** Hitung membungkus crate Rust-nya, bukan paket npm-nya. Salin dan pindah range bawaan menghilangkan nilai biasa, jadi Hitung membuatnya sendiri **[usulan 0.1]**.
+- Sisip dan hapus baris/kolom ada di mesin Rust, tapi tidak terlihat di API JS. **Akibat:** Hitung membungkus crate Rust-nya, bukan paket npm-nya. Salin dan pindah range bawaan menghilangkan nilai biasa, jadi Hitung membuatnya sendiri.
 - Undo punya bug terbuka: #303 (nilai salah setelah undo sisip baris) dan #412 (rumus baru tidak ter-undo). **Akibat:** Hitung punya riwayat sendiri dan mematikan changelog Formualizer.
 - Mode simpan yang menjaga isi file asli hanya menerima perubahan **nilai**. Mengubah rumus, menyisipkan baris, atau mengubah sheet memutus mode itu. **Akibat:** ada dua mode simpan yang eksplisit (bagian 7).
 - Fungsi kustom menerima nilai yang sudah dihitung dan bisa mengembalikan `LiteralValue`. **Akibat:** `SPLIT` dan `QUERY` cukup lewat jalur ini: hasil array sudah diuji dan bisa spill. `ARRAYFORMULA` juga jalan lewat jalur ini untuk range terbatas. Kolom penuh seperti `A:A` bisa menjadi `#SPILL!`.
 - Rumus baru bisa tetap kosong, tanpa error, setelah kolom berisi rumus dihapus. **Akibat:** `hitung-engine` mengosongkan sel sebelum menulis rumus, dan tes acak tahap 0 dibawa ke produk, termasuk pemeriksaan letak sel yang dihitung terpisah dari mesin.
-- Menghapus baris berisi rumus bisa membuat rumus lain berubah menjadi nilai di operasi berikutnya. **Akibat:** `hitung-engine` mengosongkan rumus di area yang dihapus lebih dulu **[usulan 0.1]**.
-- Tabel tidak ikut bergeser saat baris atau kolom disisipkan. **Akibat:** kalau ada tabel yang bergeser, Hitung membangun ulang workbook. Perkiraan biayanya 0,6 detik di 100 ribu rumus **[usulan 0.1]**.
+- Menghapus baris berisi rumus bisa membuat rumus lain berubah menjadi nilai di operasi berikutnya. **Akibat:** `hitung-engine` mengosongkan rumus di area yang dihapus lebih dulu.
+- Tabel tidak ikut bergeser saat baris atau kolom disisipkan. **Akibat:** kalau ada tabel yang bergeser, Hitung membangun ulang workbook. Perkiraan biayanya 0,6 detik di 100 ribu rumus.
 - Mesin hanya mengenal desimal titik. **Akibat:** format Indonesia ditangani Hitung sebelum masuk mesin.
 
 ## 5. Arsitektur
@@ -111,7 +111,7 @@ const out = wb.save({ mode: "preserve" });
 - Error rumus (`#REF!`, `#N/A`, dan lainnya) adalah nilai. Kesalahan pemakaian API adalah exception dengan kode.
 - `wb.check()` melaporkan fungsi yang tidak didukung beserta letak selnya. Rumus seperti itu menghasilkan error, tidak pernah angka perkiraan.
 
-**Undo-redo:** setiap langkah menyimpan keadaan sebelum perubahan: nilai, teks rumus, named range, dan tabel yang terdampak. Undo mengembalikan data itu, bukan sekadar menjalankan operasi kebalikan, karena menghapus baris dapat merusak referensi secara permanen. Riwayat dibatasi 100 langkah atau 64 MB, mana yang tercapai dulu, dan bisa diatur. Langkah terlama dibuang lebih dulu. Kalau satu edit saja melebihi batas, edit tetap jalan, tapi langkah itu dan semua langkah sebelumnya tidak bisa di-undo lagi. Pemanggil diberi tahu **[usulan 0.1]**.
+**Undo-redo:** setiap langkah menyimpan keadaan sebelum perubahan: nilai, teks rumus, named range, dan tabel yang terdampak. Undo mengembalikan data itu, bukan sekadar menjalankan operasi kebalikan, karena menghapus baris dapat merusak referensi secara permanen. Riwayat dibatasi 100 langkah atau 64 MB, mana yang tercapai dulu, dan bisa diatur. Langkah terlama dibuang lebih dulu. Kalau satu edit saja melebihi batas, edit tetap jalan, tapi langkah itu dan semua langkah sebelumnya tidak bisa di-undo lagi. Pemanggil diberi tahu.
 
 **Sort:** baris dipindah utuh. Referensi relatif ke baris yang sama ikut barisnya, seperti Excel. Range yang berisi hasil spill atau sel merge ditolak dengan error.
 
@@ -128,9 +128,9 @@ Format versi pertama: XLSX dan CSV.
 - Kalau `preserve` tidak mungkin, penyimpanan **gagal dengan alasan**. Hitung tidak pernah pindah ke `rebuild` diam-diam.
 - Formualizer menulis tanggal sebagai angka biasa di `rebuild`. Hitung menulis format tanggalnya sendiri, supaya tanggal tetap tampil sebagai tanggal.
 - Formualizer juga mengubah `=TOTAL` menjadi `=@TOTAL` di `rebuild`. Hitung menulis rumus aslinya, dan tes membandingkan semua rumus sebelum dan sesudah simpan.
-- `preserve` bekerja dari salinan file asli: perubahan nilai diterapkan saat menyimpan. Kalau edit rumus atau sisip baris di-undo, `preserve` tersedia lagi **[usulan 0.1]**.
-- Penulis XLSX Formualizer juga merusak rumus array, misalnya `=SUM(A1:A3*A1:A3)` berubah dari 14 menjadi 1. Hitung memakai penulis XLSX sendiri untuk `rebuild`. Format tanggal khusus seperti `dd/mm/yyyy` menjadi format tanggal bawaan **[usulan 0.1]**.
-- CSV: angka lebih dari 15 digit atau berawalan nol dibaca sebagai teks, supaya NIK dan nomor rekening tidak berubah. Isi berawalan `=` dibaca sebagai teks kecuali diminta **[usulan 0.1]**.
+- `preserve` bekerja dari salinan file asli: perubahan nilai diterapkan saat menyimpan. Kalau edit rumus atau sisip baris di-undo, `preserve` tersedia lagi.
+- Penulis XLSX Formualizer juga merusak rumus array, misalnya `=SUM(A1:A3*A1:A3)` berubah dari 14 menjadi 1. Hitung memakai penulis XLSX sendiri untuk `rebuild`. Format tanggal khusus seperti `dd/mm/yyyy` menjadi format tanggal bawaan.
+- CSV: angka lebih dari 15 digit atau berawalan nol dibaca sebagai teks, supaya NIK dan nomor rekening tidak berubah. Isi berawalan `=` dibaca sebagai teks kecuali diminta.
 - `wb.saveStatus()` memberi tahu mode apa yang masih tersedia, sebelum pengguna menyimpan.
 - Rumus khas Google Sheets tidak dikenal Excel. Ekspor XLSX yang memuatnya gagal secara default dan menyebut selnya. Opsi `sheetsFormulas: "values"` menggantinya dengan hasil hitung.
 
@@ -150,7 +150,7 @@ Yang ditambahkan Hitung di `hitung-core`, diadaptasi dari GridCraft kalau tersed
 - **Rilis 0.2:** 23 fungsi finance (obligasi, kupon, dan penyusutan seperti `VDB`), `PROB`, `PERMUTATIONA`, `PERCENTOF`, `TRIMRANGE`.
 - **Tidak direncanakan:** fungsi yang butuh layanan luar atau fitur Excel lain, seperti `STOCKHISTORY`, `TRANSLATE`, `WEBSERVICE`, `CUBE*`, dan `RTD`.
 
-Fungsi regex tidak mendukung lookaround dan backreference, yang didukung Excel. Pola seperti itu menghasilkan `#VALUE!` dengan penjelasan **[usulan 0.1]**.
+Fungsi regex tidak mendukung lookaround dan backreference, yang didukung Excel. Pola seperti itu menghasilkan `#VALUE!` dengan penjelasan.
 
 Daftar fungsi yang didukung dibuat otomatis dari kode dan diterbitkan di dokumentasi.
 
@@ -176,7 +176,7 @@ Tiga tingkat, dari yang paling mudah:
 wb.defineFormula("DISKON", "=LAMBDA(harga, persen, harga*(1-persen))");
 // di sel: =DISKON(A1, 10%)
 ```
-Tersimpan di dalam workbook sebagai named range, cara yang juga dipakai Excel. Formualizer hanya menerimanya lewat fungsi yang tidak didokumentasikan (`define_caller_relative_name`). Versinya dikunci dan perilakunya dijaga tes, jadi cara cadangan dengan menyisipkan isi `LAMBDA` tidak dibuat di 0.1. Isi rumus bernama tidak boleh memakai fungsi acak atau waktu, karena mesin tidak menghitungnya ulang, dan referensinya harus absolut dengan nama sheet **[usulan 0.1]**. Bisa dibuat lewat API, CLI, dan MCP.
+Tersimpan di dalam workbook sebagai named range, cara yang juga dipakai Excel. Formualizer hanya menerimanya lewat fungsi yang tidak didokumentasikan (`define_caller_relative_name`). Versinya dikunci dan perilakunya dijaga tes, jadi cara cadangan dengan menyisipkan isi `LAMBDA` tidak dibuat di 0.1. Isi rumus bernama tidak boleh memakai fungsi acak atau waktu, karena mesin tidak menghitungnya ulang, dan referensinya harus absolut dengan nama sheet. Bisa dibuat lewat API, CLI, dan MCP.
 
 **2. Developer: fungsi dari kode.**
 ```ts
@@ -202,7 +202,7 @@ Plugin adalah objek berisi nama, versi, dan daftar fungsi, dibuat dengan `define
 - Fungsi plugin memakai awalan nama plugin. Nama yang bentrok ditolak. Fungsi bawaan hanya bisa diganti dengan opsi eksplisit.
 - Tipe dan jumlah argumen diperiksa Hitung sebelum `run` dipanggil. Range diterima sebagai array dua dimensi, dan hasil array akan spill.
 - Fungsi harus sinkron dan memberi hasil sama untuk input sama. Yang tidak, seperti waktu atau acak, ditandai `volatile`. Data dari jaringan diambil aplikasi lebih dulu, lalu dimasukkan ke sel.
-- Fungsi `async` ditolak saat didaftarkan. Fungsi biasa yang ternyata mengembalikan Promise menghasilkan `#VALUE!`, dengan penjelasan di `wb.check()` **[usulan 0.1]**. Error dari `run` menjadi nilai error di sel, dengan pesan aslinya di `wb.check()`.
+- Fungsi `async` ditolak saat didaftarkan. Fungsi biasa yang ternyata mengembalikan Promise menghasilkan `#VALUE!`, dengan penjelasan di `wb.check()`. Error dari `run` menjadi nilai error di sel, dengan pesan aslinya di `wb.check()`.
 - Fungsi atau rumus bernama yang didaftarkan setelah rumusnya ditulis harus langsung menghidupkan rumus itu. Formualizer 0.18.0 membiarkannya `#NAME?`, jadi Hitung mengirim ulang rumus yang terdampak.
 - Daftar fungsi beserta deskripsinya bisa dibaca lewat `wb.functions()`, CLI, dan MCP, supaya UI bisa membuat autocomplete dan AI agent tahu fungsi yang tersedia.
 
@@ -234,7 +234,7 @@ Hanya ada satu paket. Rencana awal menyebut `hitung/lite`, dengan syarat ukurann
 
 - Paket lengkap di-build dengan optimasi ukuran (`opt-level=z` dan `wasm-opt -Oz`), 2,3 MB brotli dibanding 3,6 MB di npm Formualizer, belum termasuk kode Hitung. Kecepatannya diukur di tahap 2. Kalau waktu hitungnya bertambah lebih dari 10%, pakai optimasi biasa (3,1 MB).
 - WASM dimuat saat dibutuhkan, bukan saat halaman dibuka.
-- Paket membutuhkan Node 22.12 atau lebih baru. Node 20 sudah tidak didukung sejak 30 April 2026 **[usulan 0.1]**.
+- Paket membutuhkan Node 22.12 atau lebih baru. Node 20 sudah tidak didukung sejak 30 April 2026.
 - Tanpa `lite`, Formualizer tidak perlu di-fork untuk memilah grup rumus.
 
 ## 12. Urutan pengerjaan
@@ -293,8 +293,8 @@ Tabel di atas memakai rumus salinan, kasus terbaik Formualizer. Kalau 400 ribu r
 - Isi massal dikirim sekaligus ke mesin, tidak per sel.
 - Tidak ada proses latar. CPU hanya dipakai saat ada panggilan.
 - Jumlah thread bisa dibatasi di versi native.
-- Memori WASM tidak menyusut setelah workbook ditutup. Untuk browser dan server, disediakan mode worker yang bisa dimatikan supaya sebagian memorinya kembali (di satu uji, 259 MB turun ke 197 MB). Di 0.1, `defineFunction` tidak tersedia di mode ini; rumus bernama tersedia **[usulan 0.1]**.
-- Crash di WASM merusak semua workbook di proses yang sama. Panggilan berikutnya ditolak dengan error yang jelas, tidak pernah memberi angka **[usulan 0.1]**.
+- Memori WASM tidak menyusut setelah workbook ditutup. Untuk browser dan server, disediakan mode worker yang bisa dimatikan supaya sebagian memorinya kembali (di satu uji, 259 MB turun ke 197 MB). Di 0.1, `defineFunction` tidak tersedia di mode ini; rumus bernama tersedia.
+- Crash di WASM merusak semua workbook di proses yang sama. Panggilan berikutnya ditolak dengan error yang jelas, tidak pernah memberi angka.
 - MCP membatasi jumlah workbook terbuka. Workbook dengan perubahan yang belum disimpan tidak pernah ditutup otomatis.
 - Kalau nanti ada paket native, misalnya Python, paket itu harus jalan di Linux ARM64 dengan page size 16 KB. Paket Python Formualizer 0.18.0 crash di sana karena jemalloc.
 
@@ -308,7 +308,7 @@ Benchmark dijalankan di CI dan dibandingkan dengan rilis sebelumnya.
 | Bug hitung dari Formualizer ikut terbawa | Diuji terhadap jawaban acuan, perbaikan dikirim ke Formualizer |
 | Undo struktural lambat di workbook besar | Benar dulu. Diukur di 100 ribu rumus sebelum dioptimalkan |
 | Paket terlalu besar untuk browser | Dasar 2,3 MB brotli sebelum kode Hitung, WASM dimuat saat dibutuhkan |
-| Fungsi Formualizer yang tidak didokumentasikan berubah | Versi dikunci dan ada tes yang gagal kalau perilakunya berubah **[usulan 0.1]** |
+| Fungsi Formualizer yang tidak didokumentasikan berubah | Versi dikunci dan ada tes yang gagal kalau perilakunya berubah |
 
 ## 16. Diserahkan ke pembuat
 
