@@ -1,0 +1,19 @@
+[package]
+name = "hitung-engine"
+description = "Pembungkus Formualizer untuk Hitung"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Build WASM di lingkungan JavaScript.
+js = ["formualizer-workbook/js-runtime", "getrandom/wasm_js"]
+
+[dependencies]
+formualizer-common = "=4.5.0"
+formualizer-eval = "=0.18.0"
+formualizer-parse = "=4.5.0"
+formualizer-workbook = { version = "=0.18.0", default-features = false, features = ["system-clock", "json", "csv", "xlsx-recalc"] }
+getrandom = "0.4.4"

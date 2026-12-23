@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+    branches: [main, rilis-0.1]
+  pull_request:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash # memakai pipefail
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      SEEDS: 1000 # jumlah seed untuk tes acak
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.100.1 --profile minimal --component clippy,rustfmt
+      - run: rustup default 1.100.1
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
