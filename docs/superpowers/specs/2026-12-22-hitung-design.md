@@ -111,7 +111,7 @@ const out = wb.save({ mode: "preserve" });
 - Error rumus (`#REF!`, `#N/A`, dan lainnya) adalah nilai. Kesalahan pemakaian API adalah exception dengan kode.
 - `wb.check()` melaporkan fungsi yang tidak didukung beserta letak selnya. Rumus seperti itu menghasilkan error, tidak pernah angka perkiraan.
 
-**Undo-redo:** setiap langkah menyimpan keadaan sebelum perubahan: nilai, teks rumus, named range, dan tabel yang terdampak. Undo mengembalikan data itu, bukan sekadar menjalankan operasi kebalikan, karena menghapus baris dapat merusak referensi secara permanen. Riwayat dibatasi 100 langkah atau 64 MB, mana yang tercapai dulu, dan bisa diatur. Langkah terlama dibuang lebih dulu. Kalau satu edit saja melebihi batas, edit tetap jalan dan pemanggil diberi tahu bahwa langkah itu tidak bisa di-undo.
+**Undo-redo:** setiap langkah menyimpan keadaan sebelum perubahan: nilai, teks rumus, named range, dan tabel yang terdampak. Undo mengembalikan data itu, bukan sekadar menjalankan operasi kebalikan, karena menghapus baris dapat merusak referensi secara permanen. Riwayat dibatasi 100 langkah atau 64 MB, mana yang tercapai dulu, dan bisa diatur. Langkah terlama dibuang lebih dulu. Kalau satu edit saja melebihi batas, edit tetap jalan, tapi langkah itu dan semua langkah sebelumnya tidak bisa di-undo lagi. Pemanggil diberi tahu **[usulan 0.1]**.
 
 **Sort:** baris dipindah utuh. Referensi relatif ke baris yang sama ikut barisnya, seperti Excel. Range yang berisi hasil spill atau sel merge ditolak dengan error.
 
@@ -149,6 +149,8 @@ Yang ditambahkan Hitung di `hitung-core`, diadaptasi dari GridCraft kalau tersed
 - **Rilis 0.1:** `MMULT`, `MINVERSE`, `MDETERM`, `MUNIT`, `REGEXTEST`, `REGEXREPLACE`.
 - **Rilis 0.2:** 23 fungsi finance (obligasi, kupon, dan penyusutan seperti `VDB`), `PROB`, `PERMUTATIONA`, `PERCENTOF`, `TRIMRANGE`.
 - **Tidak direncanakan:** fungsi yang butuh layanan luar atau fitur Excel lain, seperti `STOCKHISTORY`, `TRANSLATE`, `WEBSERVICE`, `CUBE*`, dan `RTD`.
+
+Fungsi regex tidak mendukung lookaround dan backreference, yang didukung Excel. Pola seperti itu menghasilkan `#VALUE!` dengan penjelasan **[usulan 0.1]**.
 
 Daftar fungsi yang didukung dibuat otomatis dari kode dan diterbitkan di dokumentasi.
 
@@ -282,7 +284,7 @@ Angka memori mencakup Node dan data uji. Ini indikasi, bukan jaminan.
 
 Tabel di atas memakai rumus salinan, kasus terbaik Formualizer. Kalau 400 ribu rumus itu berbeda-beda, memori Formualizer naik 1,9 kali dan waktu bangunnya 4,2 kali. Memorinya masih di bawah HyperFormula. Waktu bangunnya belum bisa dibandingkan: dua dari tiga percobaan HyperFormula lewat batas 60 detik.
 
-**Anggaran Hitung [usulan]**, dibandingkan Formualizer langsung pada beban yang sama:
+**Anggaran Hitung**, dibandingkan Formualizer langsung pada beban yang sama:
 - memori tambahan paling banyak 25%, di luar riwayat undo;
 - waktu tambahan paling banyak 10% untuk isi massal dan hitung.
 
