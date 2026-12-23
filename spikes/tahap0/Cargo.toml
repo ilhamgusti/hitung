@@ -1,0 +1,17 @@
+[package]
+name = "tahap0"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+formualizer-workbook = "=0.18.0"
+formualizer-eval = "=0.18.0"
+formualizer-common = "=4.5.0"
+formualizer-parse = "=4.5.0"
+
+[profile.dev]
+opt-level = 0
+debug = false
