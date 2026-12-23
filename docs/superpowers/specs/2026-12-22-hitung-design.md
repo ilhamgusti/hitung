@@ -1,6 +1,6 @@
 # Desain Hitung
 
-Status: disetujui 23 Desember 2026 · perubahan setelah tahap 0 menunggu persetujuan
+Status: disetujui 23 Desember 2026, termasuk perubahan setelah tahap 0
 
 Tanda **[usulan]** berarti keputusan itu diisi oleh perancang dan belum dibahas. Koreksi kalau tidak cocok.
 
