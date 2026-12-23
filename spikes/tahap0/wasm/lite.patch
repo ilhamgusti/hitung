@@ -1,0 +1,111 @@
+diff --git a/crates/formualizer-eval/src/builtins/mod.rs b/crates/formualizer-eval/src/builtins/mod.rs
+index 979dab5..42a0954 100644
+--- a/crates/formualizer-eval/src/builtins/mod.rs
++++ b/crates/formualizer-eval/src/builtins/mod.rs
+@@ -33,10 +33,7 @@ pub fn load_builtins() {
+ 
+ /// Register every builtin module; `load_builtins` without the shortcut.
+ pub(crate) fn register_all_builtins() {
+-    database::register_builtins();
+     datetime::register_builtins();
+-    engineering::register_builtins();
+-    financial::register_builtins();
+     lambda::register_builtins();
+     logical::register_builtins();
+     logical_ext::register_builtins();
+diff --git a/crates/formualizer-eval/src/builtins/stats/mod.rs b/crates/formualizer-eval/src/builtins/stats/mod.rs
+index a4a1038..2d82239 100644
+--- a/crates/formualizer-eval/src/builtins/stats/mod.rs
++++ b/crates/formualizer-eval/src/builtins/stats/mod.rs
+@@ -9879,9 +9879,6 @@ impl Function for GammaLnPreciseFn {
+ 
+ pub fn register_builtins() {
+     use std::sync::Arc;
+-    legacy::register_builtins();
+-    crate::function_registry::register_builtin(Arc::new(ForecastLinearFn));
+-    crate::function_registry::register_builtin(Arc::new(LinestFn));
+     crate::function_registry::register_builtin(Arc::new(LARGE));
+     crate::function_registry::register_builtin(Arc::new(SMALL));
+     crate::function_registry::register_builtin(Arc::new(MEDIAN));
+@@ -9908,61 +9905,6 @@ pub fn register_builtins() {
+     crate::function_registry::register_builtin(Arc::new(CorrelFn));
+     crate::function_registry::register_builtin(Arc::new(SlopeFn));
+     crate::function_registry::register_builtin(Arc::new(InterceptFn));
+-    // Covariance and correlation functions
+-    crate::function_registry::register_builtin(Arc::new(CovariancePFn));
+-    crate::function_registry::register_builtin(Arc::new(CovarianceSFn));
+-    crate::function_registry::register_builtin(Arc::new(PearsonFn));
+-    crate::function_registry::register_builtin(Arc::new(RsqFn));
+-    crate::function_registry::register_builtin(Arc::new(SteyxFn));
+-    crate::function_registry::register_builtin(Arc::new(SkewFn));
+-    crate::function_registry::register_builtin(Arc::new(KurtFn));
+-    crate::function_registry::register_builtin(Arc::new(FisherFn));
+-    crate::function_registry::register_builtin(Arc::new(FisherInvFn));
+-    // Statistical distributions
+-    crate::function_registry::register_builtin(Arc::new(NormSDistFn));
+-    crate::function_registry::register_builtin(Arc::new(NormSInvFn));
+-    crate::function_registry::register_builtin(Arc::new(NormDistFn));
+-    crate::function_registry::register_builtin(Arc::new(NormInvFn));
+-    crate::function_registry::register_builtin(Arc::new(LognormDistFn));
+-    crate::function_registry::register_builtin(Arc::new(LognormInvFn));
+-    crate::function_registry::register_builtin(Arc::new(PhiFn));
+-    crate::function_registry::register_builtin(Arc::new(GaussFn));
+-    crate::function_registry::register_builtin(Arc::new(StandardizeFn));
+-    crate::function_registry::register_builtin(Arc::new(TDistFn));
+-    crate::function_registry::register_builtin(Arc::new(TInvFn));
+-    crate::function_registry::register_builtin(Arc::new(ChisqDistFn));
+-    crate::function_registry::register_builtin(Arc::new(ChisqInvFn));
+-    crate::function_registry::register_builtin(Arc::new(FDistFn));
+-    crate::function_registry::register_builtin(Arc::new(FInvFn));
+-    // Discrete distributions
+-    crate::function_registry::register_builtin(Arc::new(BinomDistFn));
+-    crate::function_registry::register_builtin(Arc::new(PoissonDistFn));
+-    crate::function_registry::register_builtin(Arc::new(ExponDistFn));
+-    crate::function_registry::register_builtin(Arc::new(GammaDistFn));
+-    // Additional distributions
+-    crate::function_registry::register_builtin(Arc::new(WeibullDistFn));
+-    crate::function_registry::register_builtin(Arc::new(BetaDistFn));
+-    crate::function_registry::register_builtin(Arc::new(NegbinomDistFn));
+-    crate::function_registry::register_builtin(Arc::new(HypgeomDistFn));
+-    // Confidence intervals and hypothesis testing
+-    crate::function_registry::register_builtin(Arc::new(ConfidenceNormFn));
+-    crate::function_registry::register_builtin(Arc::new(ConfidenceTFn));
+-    crate::function_registry::register_builtin(Arc::new(ZTestFn));
+-    // Regression and trend functions
+-    crate::function_registry::register_builtin(Arc::new(TrendFn));
+-    crate::function_registry::register_builtin(Arc::new(GrowthFn));
+-    crate::function_registry::register_builtin(Arc::new(LogestFn));
+-    // Percent rank and frequency functions
+-    crate::function_registry::register_builtin(Arc::new(PercentRankIncFn));
+-    crate::function_registry::register_builtin(Arc::new(PercentRankExcFn));
+-    crate::function_registry::register_builtin(Arc::new(FrequencyFn));
+-    // Hypothesis testing functions
+-    crate::function_registry::register_builtin(Arc::new(TDist2TFn));
+-    crate::function_registry::register_builtin(Arc::new(TInv2TFn));
+-    crate::function_registry::register_builtin(Arc::new(TTestFn));
+-    crate::function_registry::register_builtin(Arc::new(FTestFn));
+-    crate::function_registry::register_builtin(Arc::new(ChisqTestFn));
+-    // FZ-PAR-01 batch
+     crate::function_registry::register_builtin(Arc::new(AverageAFn));
+     crate::function_registry::register_builtin(Arc::new(MaxAFn));
+     crate::function_registry::register_builtin(Arc::new(MinAFn));
+@@ -9970,19 +9912,6 @@ pub fn register_builtins() {
+     crate::function_registry::register_builtin(Arc::new(StdevPAFn));
+     crate::function_registry::register_builtin(Arc::new(VarAFn));
+     crate::function_registry::register_builtin(Arc::new(VarPAFn));
+-    crate::function_registry::register_builtin(Arc::new(SkewPFn));
+-    crate::function_registry::register_builtin(Arc::new(TDistRtFn));
+-    crate::function_registry::register_builtin(Arc::new(ChisqDistRtFn));
+-    crate::function_registry::register_builtin(Arc::new(ChisqInvRtFn));
+-    crate::function_registry::register_builtin(Arc::new(FDistRtFn));
+-    crate::function_registry::register_builtin(Arc::new(FInvRtFn));
+-    crate::function_registry::register_builtin(Arc::new(BetaInvFn));
+-    crate::function_registry::register_builtin(Arc::new(BinomDistRangeFn));
+-    crate::function_registry::register_builtin(Arc::new(BinomInvFn));
+-    crate::function_registry::register_builtin(Arc::new(GammaFn));
+-    crate::function_registry::register_builtin(Arc::new(GammaInvFn));
+-    crate::function_registry::register_builtin(Arc::new(GammaLnFn));
+-    crate::function_registry::register_builtin(Arc::new(GammaLnPreciseFn));
+ }
+ 
+ #[cfg(test)]

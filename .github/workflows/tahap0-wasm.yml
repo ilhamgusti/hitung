@@ -1,0 +1,24 @@
+name: tahap0-wasm
+on:
+  workflow_dispatch:
+  push:
+    branches: [tahap-0]
+    paths: ['spikes/tahap0/wasm/**', '.github/workflows/tahap0-wasm.yml']
+permissions:
+  contents: read
+jobs:
+  ukuran:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        varian: [full, full-z, lite]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+      - run: sudo apt-get install -y -q brotli
+      - run: cargo +1.100.1 install wasm-pack --locked
+      - run: CARGO_BUILD_JOBS=4 spikes/tahap0/wasm/build.sh ${{ matrix.varian }} | tee -a "$GITHUB_STEP_SUMMARY"
