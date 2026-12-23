@@ -1,0 +1,6 @@
+{
+  "name": "tahap0-bench",
+  "private": true,
+  "type": "module",
+  "dependencies": { "formualizer": "0.18.0", "hyperformula": "3.5.0" }
+}
