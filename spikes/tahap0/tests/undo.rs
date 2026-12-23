@@ -154,6 +154,58 @@ fn rumus_setelah_hapus_kolom_lewat_apply() {
     assert_eq!(values(&wb).get(&k("S", 2, 4)).map(String::as_str), Some("21"));
 }
 
+/// Letak sel setelah edit, dihitung tanpa mesin. `None` berarti terhapus.
+fn letak(edit: &Edit, (s, r, c): &Key) -> Option<Key> {
+    let sisip = |x: u32, di: u32, n: u32| Some(if x >= di { x + n } else { x });
+    let hapus = |x: u32, di: u32, n: u32| match x {
+        x if x < di => Some(x),
+        x if x < di + n => None,
+        x => Some(x - n),
+    };
+    let (sheet, r2, c2) = match edit {
+        Edit::InsertRows { sheet, before, count } => (sheet, sisip(*r, *before, *count), Some(*c)),
+        Edit::DeleteRows { sheet, start, count } => (sheet, hapus(*r, *start, *count), Some(*c)),
+        Edit::InsertCols { sheet, before, count } => (sheet, Some(*r), sisip(*c, *before, *count)),
+        Edit::DeleteCols { sheet, start, count } => (sheet, Some(*r), hapus(*c, *start, *count)),
+        _ => unreachable!("hanya edit struktural"),
+    };
+    if sheet != s { Some((s.clone(), *r, *c)) } else { Some((s.clone(), r2?, c2?)) }
+}
+
+/// Acuannya dihitung sendiri, bukan dari `rebuild` atas hasil mesin.
+#[test]
+fn letak_dan_nilai_setelah_edit_struktural_acak() {
+    for seed in 1..=300u64 {
+        let mut g = Lcg(seed);
+        let mut wb = buku();
+        for _ in 0..6 {
+            let e = loop {
+                let e = edit_acak(&mut g);
+                if !matches!(e, Edit::SetValue { .. } | Edit::SetFormula { .. }) { break e }
+            };
+            let (sebelum, nilai) = (capture(&wb), values(&wb));
+            apply(&mut wb, e.clone()).unwrap();
+            let (sesudah, nilai2) = (capture(&wb), values(&wb));
+            let harap: std::collections::BTreeSet<Key> = sebelum.cells.keys().filter_map(|k| letak(&e, k)).collect();
+            assert_eq!(sesudah.cells.keys().cloned().collect::<std::collections::BTreeSet<_>>(), harap, "seed {seed} {e:?}");
+            for (kunci, isi) in &sebelum.cells {
+                let Some(baru) = letak(&e, kunci) else { continue };
+                assert_eq!(matches!(isi, Cell::Formula(_)), matches!(sesudah.cells[&baru], Cell::Formula(_)));
+                // Sisip tidak mengubah nilai apa pun. Hapus baris tidak mengubah baris lain di Data Gaji,
+                // karena rumusnya hanya membaca barisnya sendiri. Nilai biasa tidak pernah berubah.
+                let tetap = match &e {
+                    Edit::InsertRows { .. } | Edit::InsertCols { .. } => true,
+                    Edit::DeleteRows { .. } => kunci.0 == G,
+                    _ => matches!(isi, Cell::Literal(_)),
+                };
+                if tetap {
+                    assert_eq!(nilai.get(kunci), nilai2.get(&baru), "seed {seed} {e:?} {kunci:?}");
+                }
+            }
+        }
+    }
+}
+
 struct Lcg(u64);
 impl Lcg {
     fn antara(&mut self, a: u32, b: u32) -> u32 {

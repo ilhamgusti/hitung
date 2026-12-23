@@ -13,6 +13,8 @@ def isi(p):
         "tanggal": str(d["E2"].value),
         "rumus": str(d["E3"].value).replace(" ", ""),
         "rumus antar-sheet": str(r["A1"].value).replace(" ", ""),
+        "rumus lain": [f"{w.title}!{c.coordinate}{str(c.value).replace(' ', '')}" for w in wb for b in w for c in b
+                       if c.data_type == "f" and (w.title, c.coordinate) not in (("Data", "E3"), ("Ringkasan", "A1"))],
         "named range": aman(lambda: wb.defined_names["TOTAL"].attr_text),
         "tabel": aman(lambda: d.tables["Buah"].ref),
         "format angka": d["C2"].number_format,

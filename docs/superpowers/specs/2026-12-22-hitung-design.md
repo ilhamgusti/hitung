@@ -48,8 +48,8 @@ Dibaca dari source v0.18.0, dan sebagian diuji di [tahap 0](../reports/2026-12-2
 - Sisip, hapus, salin, dan pindah range ada di mesin Rust, tapi tidak terlihat di API JS. **Akibat:** Hitung membungkus crate Rust-nya, bukan paket npm-nya.
 - Undo punya bug terbuka: #303 (nilai salah setelah undo sisip baris) dan #412 (rumus baru tidak ter-undo). **Akibat:** Hitung punya riwayat sendiri dan mematikan changelog Formualizer.
 - Mode simpan yang menjaga isi file asli hanya menerima perubahan **nilai**. Mengubah rumus, menyisipkan baris, atau mengubah sheet memutus mode itu. **Akibat:** ada dua mode simpan yang eksplisit (bagian 7).
-- Fungsi kustom menerima nilai yang sudah dihitung dan bisa mengembalikan `LiteralValue`. **Akibat:** `SPLIT` dan `QUERY` cukup lewat jalur ini: hasil array sudah diuji dan bisa spill. `ARRAYFORMULA` juga jalan lewat jalur ini.
-- Rumus baru bisa tetap kosong, tanpa error, setelah kolom berisi rumus dihapus. **Akibat:** `hitung-engine` mengosongkan sel sebelum menulis rumus, dan tes acak tahap 0 dibawa ke produk.
+- Fungsi kustom menerima nilai yang sudah dihitung dan bisa mengembalikan `LiteralValue`. **Akibat:** `SPLIT` dan `QUERY` cukup lewat jalur ini: hasil array sudah diuji dan bisa spill. `ARRAYFORMULA` juga jalan lewat jalur ini untuk range terbatas. Kolom penuh seperti `A:A` bisa menjadi `#SPILL!`.
+- Rumus baru bisa tetap kosong, tanpa error, setelah kolom berisi rumus dihapus. **Akibat:** `hitung-engine` mengosongkan sel sebelum menulis rumus, dan tes acak tahap 0 dibawa ke produk, termasuk pemeriksaan letak sel yang dihitung terpisah dari mesin.
 - Mesin hanya mengenal desimal titik. **Akibat:** format Indonesia ditangani Hitung sebelum masuk mesin.
 
 ## 5. Arsitektur
@@ -125,6 +125,7 @@ Format versi pertama: XLSX dan CSV.
 - `save()` tanpa mode memakai `preserve` untuk file yang dibuka dan `rebuild` untuk workbook baru.
 - Kalau `preserve` tidak mungkin, penyimpanan **gagal dengan alasan**. Hitung tidak pernah pindah ke `rebuild` diam-diam.
 - Formualizer menulis tanggal sebagai angka biasa di `rebuild`. Hitung menulis format tanggalnya sendiri, supaya tanggal tetap tampil sebagai tanggal **[usulan]**.
+- Formualizer juga mengubah `=TOTAL` menjadi `=@TOTAL` di `rebuild`. Hitung menulis rumus aslinya, dan tes membandingkan semua rumus sebelum dan sesudah simpan **[usulan]**.
 - `wb.saveStatus()` memberi tahu mode apa yang masih tersedia, sebelum pengguna menyimpan.
 - Rumus khas Google Sheets tidak dikenal Excel. Ekspor XLSX yang memuatnya gagal secara default dan menyebut selnya. Opsi `sheetsFormulas: "values"` menggantinya dengan hasil hitung.
 
@@ -224,7 +225,7 @@ hitung mcp --root ./workbooks
 
 Hanya ada satu paket. Rencana awal menyebut `hitung/lite`, dengan syarat ukurannya paling besar setengah paket lengkap. Di tahap 0, `lite` tanpa XLSX, finance, engineering, database, dan statistik lanjutan masih 73% (1,7 dari 2,3 MB brotli), jadi tidak dirilis.
 
-- Paket lengkap di-build dengan optimasi ukuran (`opt-level=z` dan `wasm-opt -Oz`), 2,3 MB brotli dibanding 3,6 MB di npm Formualizer. Kecepatannya diukur di tahap 2. Kalau waktu hitungnya bertambah lebih dari 10%, pakai optimasi biasa (3,1 MB) **[usulan]**.
+- Paket lengkap di-build dengan optimasi ukuran (`opt-level=z` dan `wasm-opt -Oz`), 2,3 MB brotli dibanding 3,6 MB di npm Formualizer, belum termasuk kode Hitung. Kecepatannya diukur di tahap 2. Kalau waktu hitungnya bertambah lebih dari 10%, pakai optimasi biasa (3,1 MB) **[usulan]**.
 - WASM dimuat saat dibutuhkan, bukan saat halaman dibuka.
 - Tanpa `lite`, Formualizer tidak perlu di-fork untuk memilah grup rumus.
 
@@ -273,7 +274,7 @@ Pengukuran awal, 22 Desember 2026: Raspberry Pi 5, Node 24, satu kali jalan per 
 
 Angka memori mencakup Node dan data uji. Ini indikasi, bukan jaminan.
 
-Tabel di atas memakai rumus salinan, kasus terbaik Formualizer. Kalau 400 ribu rumus itu berbeda-beda, memori Formualizer naik 1,9 kali dan waktu bangunnya 4,2 kali. Memorinya masih di bawah HyperFormula, tapi waktu bangunnya bisa lebih lama.
+Tabel di atas memakai rumus salinan, kasus terbaik Formualizer. Kalau 400 ribu rumus itu berbeda-beda, memori Formualizer naik 1,9 kali dan waktu bangunnya 4,2 kali. Memorinya masih di bawah HyperFormula. Waktu bangunnya belum bisa dibandingkan: dua dari tiga percobaan HyperFormula lewat batas 60 detik.
 
 **Anggaran Hitung [usulan]**, dibandingkan Formualizer langsung pada beban yang sama:
 - memori tambahan paling banyak 25%, di luar riwayat undo;
@@ -297,7 +298,7 @@ Benchmark dijalankan di CI dan dibandingkan dengan rilis sebelumnya.
 | Formualizer berhenti dirawat atau berubah drastis | Versi dikunci, semua akses lewat `hitung-engine`, lisensinya mengizinkan fork |
 | Bug hitung dari Formualizer ikut terbawa | Diuji terhadap jawaban acuan, perbaikan dikirim ke Formualizer |
 | Undo struktural lambat di workbook besar | Benar dulu. Diukur di 100 ribu rumus sebelum dioptimalkan |
-| Paket terlalu besar untuk browser | 2,3 MB brotli, WASM dimuat saat dibutuhkan |
+| Paket terlalu besar untuk browser | Dasar 2,3 MB brotli sebelum kode Hitung, WASM dimuat saat dibutuhkan |
 | Fungsi Formualizer yang tidak didokumentasikan berubah | Versi dikunci, ada tes dan jalan cadangan (bagian 9) |
 
 ## 16. Diserahkan ke pembuat

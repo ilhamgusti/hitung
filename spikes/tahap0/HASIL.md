@@ -8,6 +8,8 @@ Load mesin 12 sampai 14 di 4 core selama pengukuran, jadi angka waktu lebih lamb
 
 `cargo test --test undo`, dan `SEED_AWAL`/`SEED_AKHIR` untuk seed 1 sampai 1000: 1000 dari 1000 urutan (8 edit per urutan) lulus.
 
+Tes itu membandingkan mesin dengan hasil `rebuild` atas isi mesin sendiri, jadi sel yang salah letak tidak terlihat. `letak_dan_nilai_setelah_edit_struktural_acak` menutupnya: 300 seed, 6 edit struktural per seed, dengan letak sel yang dihitung tanpa mesin. Lulus, dan gagal saat posisi sisip sengaja digeser.
+
 Tanpa jalan keluar di `tulis_rumus`, 5 dari 1000 gagal (seed 104, 356, 359, 801, 812). Kelimanya gagal saat menulis rumus baru, sebelum undo. Contoh terkecil, ada di tes `rumus_setelah_hapus_kolom_mesin_langsung`:
 
 1. `A2` = 20, `B2` = `=A2*2`
@@ -20,7 +22,7 @@ Terjadi juga di `WorkbookConfig::ephemeral()`, tanpa paralel, dan dengan `family
 
 ## 2. ARRAYFORMULA
 
-`cargo test --test rumus`: semua `af_*` lulus sebagai fungsi kustom. `tanpa_pembungkus` juga lulus.
+`cargo test --test rumus`: semua `af_*` lulus sebagai fungsi kustom, dengan range terbatas seperti `A1:A3`. Percobaan reviewer: `A2:A*2` jalan, tapi `=ARRAYFORMULA(A:A*2)` di D1 menjadi `#SPILL!`. `tanpa_pembungkus` juga lulus.
 
 ## 3. Yang hilang di `rebuild`
 
@@ -28,7 +30,8 @@ File contoh dibuat openpyxl. File dari Excel asli tidak diuji.
 
 | Fitur | `rebuild` | `preserve` |
 |---|---|---|
-| Nilai, teks, boolean, rumus, rumus antar-sheet | utuh | utuh |
+| Nilai, teks, boolean, rumus biasa, rumus antar-sheet | utuh | utuh |
+| **Rumus yang memakai named range** | **`=TOTAL` menjadi `=@TOTAL`** | utuh |
 | Named range, tabel, area cetak, baris tersembunyi | utuh | utuh |
 | **Tanggal** | **menjadi angka 46379** | utuh |
 | Format angka, font, warna isi, border | hilang | utuh |
@@ -36,7 +39,7 @@ File contoh dibuat openpyxl. File dari Excel asli tidak diuji.
 | Format kondisional, validasi data, proteksi sheet | hilang | utuh |
 | Komentar, hyperlink, chart, gambar | hilang | utuh |
 
-`preserve` hanya mengubah dua file sheet di dalam ZIP. Hasil rumusnya ikut diperbarui di kedua mode.
+`preserve` hanya mengubah dua file sheet di dalam ZIP. Hasil rumus ikut tertulis di kedua mode. Sel yang diubah tidak dibaca rumus mana pun, jadi pembaruan nilai lewat file tidak diuji.
 
 ## 4 dan 7. Ukuran WASM
 
