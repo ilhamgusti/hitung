@@ -30,7 +30,7 @@ esac
 mkdir -p "$OUT"
 (cd "$SRC/bindings/wasm" && wasm-pack build --target nodejs --release --no-opt --out-dir "$OUT" "${ARGS[@]}") >&2
 W=$OUT/formualizer_wasm_bg.wasm
-npx --yes -p binaryen wasm-opt -Oz --all-features "$W" -o "$W.opt" >&2
+npx --yes -p binaryen wasm-opt -Oz --enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue --enable-call-indirect-overlong "$W" -o "$W.opt" >&2
 mv "$W.opt" "$W"
 node "$HERE/cek.cjs" "$V" >&2
 gzip -9 -k -f "$W"; brotli -q 11 -k -f "$W"

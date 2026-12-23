@@ -6,6 +6,9 @@ on:
     paths: ['spikes/tahap0/wasm/**', '.github/workflows/tahap0-wasm.yml']
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash # memakai pipefail
 jobs:
   ukuran:
     runs-on: ubuntu-24.04

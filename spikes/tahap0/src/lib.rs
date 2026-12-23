@@ -1,4 +1,6 @@
 //! Pembuktian tahap 0. Sekali pakai, bukan kode produk.
+pub mod undo;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use formualizer_common::{LiteralValue, RangeAddress};
@@ -22,8 +24,13 @@ pub struct Snapshot {
     pub names: BTreeMap<String, RangeAddress>,
 }
 
+/// `TAHAP0_MODE=langsung` memakai graph tanpa penundaan, untuk membandingkan perilaku.
 pub fn new_book() -> Workbook {
-    Workbook::new_with_config(WorkbookConfig::interactive())
+    let config = match std::env::var("TAHAP0_MODE").as_deref() {
+        Ok("langsung") => WorkbookConfig::ephemeral(),
+        _ => WorkbookConfig::interactive(),
+    };
+    Workbook::new_with_config(config)
 }
 
 fn setiap_sel(wb: &Workbook, mut f: impl FnMut(&str, u32, u32)) {
