@@ -8,6 +8,8 @@ use formualizer_workbook::{
 use tahap0::*;
 
 const LAMBDA: &str = "=LAMBDA(harga,persen,harga*(1-persen))";
+/// Bentuk yang disimpan Excel di file: parameter memakai awalan `_xlpm.`
+const LAMBDA_XLPM: &str = "=LAMBDA(_xlpm.harga,_xlpm.persen,_xlpm.harga*(1-_xlpm.persen))";
 
 fn sel(wb: &Workbook, r: u32, c: u32) -> Option<String> {
     values(wb).get(&("S".to_string(), r, c)).cloned()
@@ -66,10 +68,46 @@ fn tanpa_pembungkus() {
     assert_eq!(kolom_d(&buku_af(r#"=IF(A1:A3>1,"ya","tidak")"#), 3), ["tidak", "ya", "ya"]);
 }
 
+/// `define_name` menolak parameter LAMBDA. Pembaca XLSX memakai fungsi tersembunyi ini.
+fn definisikan(wb: &mut Workbook, isi: &str) {
+    let ast = formualizer_parse::parser::parse(isi).unwrap();
+    wb.engine_mut().define_caller_relative_name("DISKON", ast, NameScope::Workbook).unwrap();
+}
+
 fn nama_diskon(wb: &mut Workbook) {
+    definisikan(wb, LAMBDA);
+}
+
+#[test]
+#[ignore = "temuan: define_name menolak LAMBDA, Undefined name: harga"]
+fn lambda_bernama_lewat_define_name() {
     let ast = formualizer_parse::parser::parse(LAMBDA).unwrap();
     let def = NamedDefinition::Formula { ast, dependencies: vec![], range_deps: vec![] };
-    wb.engine_mut().define_name("DISKON", def, NameScope::Workbook).unwrap();
+    new_book().engine_mut().define_name("DISKON", def, NameScope::Workbook).unwrap();
+}
+
+#[test]
+fn lambda_bernama_bentuk_file_excel() {
+    let mut wb = buku_lambda("=A1", false);
+    definisikan(&mut wb, LAMBDA_XLPM);
+    wb.set_formula("S", 1, 2, "=DISKON(A1,10%)").unwrap();
+    wb.evaluate_all().unwrap();
+    assert_eq!(sel(&wb, 1, 2).as_deref(), Some("90"));
+}
+
+#[test]
+fn lambda_bernama_membaca_sel_lain() {
+    let mut wb = new_book();
+    wb.add_sheet("S").unwrap();
+    wb.set_value("S", 1, 1, V::Number(100.0)).unwrap();
+    wb.set_value("S", 5, 5, V::Number(2.0)).unwrap();
+    definisikan(&mut wb, "=LAMBDA(x,x*S!$E$5)");
+    wb.set_formula("S", 1, 2, "=DISKON(A1)").unwrap();
+    wb.evaluate_all().unwrap();
+    assert_eq!(sel(&wb, 1, 2).as_deref(), Some("200"));
+    wb.set_value("S", 5, 5, V::Number(3.0)).unwrap();
+    wb.evaluate_all().unwrap();
+    assert_eq!(sel(&wb, 1, 2).as_deref(), Some("300"));
 }
 
 fn buku_lambda(rumus: &str, nama_dulu: bool) -> Workbook {
@@ -85,13 +123,11 @@ fn buku_lambda(rumus: &str, nama_dulu: bool) -> Workbook {
 }
 
 #[test]
-#[ignore = "temuan: define_name menolak LAMBDA, Undefined name: harga"]
 fn lambda_bernama() {
     assert_eq!(sel(&buku_lambda("=DISKON(A1,10%)", true), 1, 2).as_deref(), Some("90"));
 }
 
 #[test]
-#[ignore = "temuan: define_name menolak LAMBDA, Undefined name: harga"]
 fn lambda_bernama_dihitung_ulang() {
     let mut wb = buku_lambda("=DISKON(A1,10%)", true);
     wb.set_value("S", 1, 1, V::Number(200.0)).unwrap();
@@ -100,7 +136,16 @@ fn lambda_bernama_dihitung_ulang() {
 }
 
 #[test]
-#[ignore = "temuan: define_name menolak LAMBDA, Undefined name: harga"]
+fn lambda_bernama_belakangan_rumus_dikirim_ulang() {
+    let mut wb = buku_lambda("=DISKON(A1,10%)", false);
+    nama_diskon(&mut wb);
+    wb.set_formula("S", 1, 2, "=DISKON(A1,10%)").unwrap();
+    wb.evaluate_all().unwrap();
+    assert_eq!(sel(&wb, 1, 2).as_deref(), Some("90"));
+}
+
+#[test]
+#[ignore = "temuan: nama yang didefinisikan belakangan tidak menghidupkan rumus yang sudah ada"]
 fn lambda_bernama_didefinisikan_belakangan() {
     let mut wb = buku_lambda("=DISKON(A1,10%)", false);
     nama_diskon(&mut wb);
@@ -115,7 +160,6 @@ fn lambda_disisipkan() {
 }
 
 #[test]
-#[ignore = "temuan: define_name menolak LAMBDA, Undefined name: harga"]
 fn lambda_bernama_lewat_xlsx() {
     let bytes = buku_lambda("=DISKON(A1,10%)", true).to_xlsx_bytes().unwrap();
     let adapter = NativeXlsxAdapter::open_bytes(bytes).unwrap();
