@@ -1,0 +1,7 @@
+target/
+node_modules/
+*.wasm
+.superpowers/
+spikes/tahap0/xlsx/out/
+spikes/tahap0/wasm/src/
+spikes/tahap0/wasm/out/
